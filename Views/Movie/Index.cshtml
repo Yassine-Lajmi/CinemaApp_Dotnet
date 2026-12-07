@@ -1,0 +1,85 @@
+
+@model IEnumerable<TP2_EFCore.Models.Movie>
+
+<h1>Liste des films</h1>
+
+<a asp-action="Create" class="btn btn-primary">
+    Ajouter un film
+</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>ID</th>
+
+            <th>
+                <a asp-action="Index"
+                   asp-route-sortOrder="@ViewBag.NameSortParm"
+                   asp-route-page="1"
+                   asp-route-pageSize="@ViewBag.CurrentPageSize">
+                    Nom
+                </a>
+            </th>
+
+            <th>
+                <a asp-action="Index"
+                   asp-route-sortOrder="@ViewBag.GenreSortParm"
+                   asp-route-page="1"
+                   asp-route-pageSize="@ViewBag.CurrentPageSize">
+                    Genre
+                </a>
+            </th>
+
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var movie in Model)
+        {
+            <tr>
+                <td>@movie.Id</td>
+                <td>@movie.Name</td>
+                <td>@movie.Genre?.Name</td>
+
+                <td>
+                    <a asp-action="Details"
+                       asp-route-id="@movie.Id">Details</a> |
+
+                    <a asp-action="Edit"
+                       asp-route-id="@movie.Id">Edit</a> |
+
+                    <a asp-action="Delete"
+                       asp-route-id="@movie.Id">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div>
+    @if ((int)ViewBag.CurrentPage > 1)
+    {
+        <a asp-action="Index"
+           asp-route-page="@(ViewBag.CurrentPage - 1)"
+           asp-route-sortOrder="@ViewBag.CurrentSort"
+           asp-route-pageSize="@ViewBag.CurrentPageSize">
+            Précédent
+        </a>
+    }
+
+    <span>
+        Page @ViewBag.CurrentPage /
+        @ViewBag.TotalPages
+    </span>
+
+    @if ((int)ViewBag.CurrentPage < (int)ViewBag.TotalPages)
+    {
+        <a asp-action="Index"
+           asp-route-page="@(ViewBag.CurrentPage + 1)"
+           asp-route-sortOrder="@ViewBag.CurrentSort"
+           asp-route-pageSize="@ViewBag.CurrentPageSize">
+            Suivant
+        </a>
+    }
+</div>

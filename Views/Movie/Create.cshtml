@@ -1,0 +1,34 @@
+
+@model TP2_EFCore.Models.Movie
+
+<h1>Ajouter un film</h1>
+
+<form asp-action="Create" method="post">
+
+    <div class="form-group">
+        <label asp-for="Name"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name"
+              class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="GenreId">Genre</label>
+        <select asp-for="GenreId"
+                asp-items="ViewBag.GenreId"
+                class="form-control">
+            <option value="">-- Choisir un genre --</option>
+        </select>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Ajouter
+    </button>
+
+    <a asp-action="Index">Retour</a>
+
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

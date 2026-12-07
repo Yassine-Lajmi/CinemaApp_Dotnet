@@ -1,0 +1,26 @@
+
+@model TP2_EFCore.Models.Movie
+
+<h1>Supprimer un film</h1>
+
+<h3>Voulez-vous vraiment supprimer ce film ?</h3>
+
+<div>
+    <p>ID : @Model.Id</p>
+    <p>Nom : @Model.Name</p>
+    <p>Genre : @Model.Genre?.Name</p>
+</div>
+
+<form asp-action="Delete" method="post">
+
+    <input type="hidden" asp-for="Id" />
+
+    <button type="submit" class="btn btn-danger">
+        Confirmer la suppression
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Annuler
+    </a>
+
+</form>

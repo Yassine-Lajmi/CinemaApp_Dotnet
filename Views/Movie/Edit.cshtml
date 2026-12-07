@@ -1,0 +1,29 @@
+
+@model TP2_EFCore.Models.Movie
+
+<h1>Modifier un film</h1>
+
+<form asp-action="Edit" method="post">
+
+    <input type="hidden" asp-for="Id" />
+
+    <div class="form-group">
+        <label asp-for="Name"></label>
+        <input asp-for="Name" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label asp-for="GenreId">Genre</label>
+        <select asp-for="GenreId"
+                asp-items="ViewBag.GenreId"
+                class="form-control">
+        </select>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Enregistrer
+    </button>
+
+    <a asp-action="Index">Retour</a>
+
+</form>

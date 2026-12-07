@@ -1,0 +1,27 @@
+
+@model IEnumerable<TP2_EFCore.Models.Genre>
+
+<h1>Liste des genres</h1>
+
+<a asp-action="Create" class="btn btn-primary">
+    Ajouter un genre
+</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nom</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var genre in Model)
+        {
+            <tr>
+                <td>@genre.Id</td>
+                <td>@genre.Name</td>
+            </tr>
+        }
+    </tbody>
+</table>
