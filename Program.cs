@@ -14,6 +14,8 @@ builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection2")));
 
+builder.Services.AddSingleton<MongoDbService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
