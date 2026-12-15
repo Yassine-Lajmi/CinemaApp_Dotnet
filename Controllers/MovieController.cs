@@ -4,16 +4,25 @@ using Microsoft.EntityFrameworkCore;
 using TP2_EFCore.Data;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using TP2_EFCore.Models;
+using TP2_EFCore.Services;
 
 namespace TP2_EFCore.Controllers;
 
 public class MovieController : Controller
 {
     private readonly ApplicationDbContext _db;
+    private readonly RentalService _rentalService;
 
-    public MovieController(ApplicationDbContext db)
+    private readonly ReviewService _reviewService;
+
+    public MovieController(
+        ApplicationDbContext db,
+        RentalService rentalService,
+        ReviewService reviewService)
     {
         _db = db;
+        _rentalService = rentalService;
+        _reviewService = reviewService;
     }
 
     
@@ -80,12 +89,36 @@ public class MovieController : Controller
     {
         var movie = await _db.Movies
             .Include(m => m.Genre)
+            .AsNoTracking()
             .FirstOrDefaultAsync(m => m.Id == id);
 
         if (movie == null)
             return NotFound();
 
-        return View(movie);
+        var reviews = await _reviewService.GetByMovieIdAsync(id);
+
+        var average = await _reviewService.GetAverageRatingAsync(id);
+
+        var vm = new MovieDetailsViewModel
+        {
+            Movie = movie,
+            Reviews = reviews,
+            AverageRating = average,
+            NewReview = new ReviewInputViewModel
+            {
+                MovieId = id
+            }
+        };
+
+        var customers = await _rentalService.GetCustomersAsync();
+
+        ViewBag.Customers = new SelectList(
+            customers,
+            "Id",
+            "Name"
+        );
+
+        return View(vm);
     }
 
     public async Task<IActionResult> Create()
@@ -104,6 +137,8 @@ public class MovieController : Controller
             await LoadGenres();
             return View(movie);
         }
+
+        movie.IsAvailable = true;
 
         _db.Movies.Add(movie);
         await _db.SaveChangesAsync();
@@ -174,6 +209,55 @@ public class MovieController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Rent(int movieId, int customerId)
+    {
+        var result = await _rentalService.Rent(movieId, customerId);
+
+        if (!result.Success)
+        {
+            TempData["Error"] = result.Message;
+        }
+        else
+        {
+            TempData["Success"] = result.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id = movieId });
+    }
+
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddReview(
+        [Bind(Prefix = "NewReview")] ReviewInputViewModel input)
+    {
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Veuillez vérifier les informations de votre avis.";
+            return RedirectToAction(nameof(Details), new { id = input.MovieId });
+        }
+
+        var review = new Review
+        {
+            MovieId = input.MovieId,
+            Rating = input.Rating,
+            Comment = input.Comment,
+            Tags = (input.TagsText ?? "")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries
+                        | StringSplitOptions.TrimEntries)
+                .ToList(),
+            Spoiler = input.Spoiler,
+            Language = input.Language
+        };
+
+        await _reviewService.AddAsync(review);
+        TempData["Success"] = "Merci pour votre avis !";
+        return RedirectToAction(nameof(Details), new { id = input.MovieId });
+    }
+
 
     // Charger la liste des genres
     private async Task LoadGenres()

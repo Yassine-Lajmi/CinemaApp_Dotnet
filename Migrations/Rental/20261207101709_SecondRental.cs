@@ -1,0 +1,140 @@
+﻿using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace TP2_EFCore.Migrations.Rental
+{
+    /// <inheritdoc />
+    public partial class SecondRental : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.RenameTable(
+                name: "Rentals",
+                schema: "rental",
+                newName: "Rentals");
+
+            migrationBuilder.RenameTable(
+                name: "Customers",
+                schema: "rental",
+                newName: "Customers");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "Name",
+                table: "Customers",
+                type: "nvarchar(100)",
+                maxLength: 100,
+                nullable: false,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(max)");
+
+            migrationBuilder.AddColumn<string>(
+                name: "Email",
+                table: "Customers",
+                type: "nvarchar(max)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<int>(
+                name: "MembershipTypeId",
+                table: "Customers",
+                type: "int",
+                nullable: false,
+                defaultValue: 0);
+
+            migrationBuilder.CreateTable(
+                name: "MembershipTypes",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Name = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    DiscountPercent = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MembershipTypes", x => x.Id);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Rentals_CustomerId",
+                table: "Rentals",
+                column: "CustomerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Customers_MembershipTypeId",
+                table: "Customers",
+                column: "MembershipTypeId");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_Customers_MembershipTypes_MembershipTypeId",
+                table: "Customers",
+                column: "MembershipTypeId",
+                principalTable: "MembershipTypes",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Restrict);
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_Rentals_Customers_CustomerId",
+                table: "Rentals",
+                column: "CustomerId",
+                principalTable: "Customers",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Restrict);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropForeignKey(
+                name: "FK_Customers_MembershipTypes_MembershipTypeId",
+                table: "Customers");
+
+            migrationBuilder.DropForeignKey(
+                name: "FK_Rentals_Customers_CustomerId",
+                table: "Rentals");
+
+            migrationBuilder.DropTable(
+                name: "MembershipTypes");
+
+            migrationBuilder.DropIndex(
+                name: "IX_Rentals_CustomerId",
+                table: "Rentals");
+
+            migrationBuilder.DropIndex(
+                name: "IX_Customers_MembershipTypeId",
+                table: "Customers");
+
+            migrationBuilder.DropColumn(
+                name: "Email",
+                table: "Customers");
+
+            migrationBuilder.DropColumn(
+                name: "MembershipTypeId",
+                table: "Customers");
+
+            migrationBuilder.EnsureSchema(
+                name: "rental");
+
+            migrationBuilder.RenameTable(
+                name: "Rentals",
+                newName: "Rentals",
+                newSchema: "rental");
+
+            migrationBuilder.RenameTable(
+                name: "Customers",
+                newName: "Customers",
+                newSchema: "rental");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "Name",
+                schema: "rental",
+                table: "Customers",
+                type: "nvarchar(max)",
+                nullable: false,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(100)",
+                oldMaxLength: 100);
+        }
+    }
+}

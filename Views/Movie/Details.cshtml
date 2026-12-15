@@ -1,9 +1,121 @@
+@model TP2_EFCore.Models.MovieDetailsViewModel
 
-@model TP2_EFCore.Models.Movie
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (ViewBag.MongoError != null)
+{
+    <div class="alert alert-warning">@ViewBag.MongoError</div>
+}
 
-<h1>Détails du film</h1>
+<h2>@Model.Movie.Name</h2>
+<p>Genre : @Model.Movie.Genre?.Name</p>
 
-<p>ID : @Model.Id</p>
-<p>Nom : @Model.Name</p>
+@if (Model.AverageRating.HasValue)
+{
+    <p>Note moyenne : @Model.AverageRating.Value.ToString("0.00") / 5</p>
+}
+else
+{
+    <p>Aucun avis pour ce film.</p>
+}
 
-<a asp-action="Index">Retour</a>
+<hr />
+
+@* ----- Location (visible seulement si le film est disponible) ----- *@
+@if (Model.Movie.IsAvailable)
+{
+    <form asp-action="Rent" method="post" class="mb-3">
+        <input type="hidden" name="movieId" value="@Model.Movie.Id" />
+        <div class="form-group">
+            <label for="customerId">Client</label>
+            <select id="customerId" name="customerId" class="form-control"
+                    asp-items="(SelectList)ViewBag.Customers"></select>
+        </div>
+        <button type="submit" class="btn btn-success mt-2">Louer</button>
+    </form>
+}
+else
+{
+    <p class="text-warning">Ce film est actuellement loué.</p>
+}
+
+<hr />
+
+<h3>Avis des clients</h3>
+
+@if (Model.Reviews.Any())
+{
+    foreach (var review in Model.Reviews)
+    {
+        <div class="card mb-2">
+            <div class="card-body">
+                <p>Note : @review.Rating / 5</p>
+                <p>@review.Comment</p>
+
+                @if (review.Tags.Any())
+                {
+                    <p>Tags : @string.Join(", ", review.Tags)</p>
+                }
+                @if (review.Spoiler == true)
+                {
+                    <p class="text-danger">Contient un spoiler</p>
+                }
+                <small>@review.Language</small>
+            </div>
+        </div>
+    }
+}
+else
+{
+    <p>Aucun avis pour ce film pour le moment.</p>
+}
+
+<hr />
+
+<h3>Donner un avis</h3>
+
+<form asp-action="AddReview" method="post">
+    <input type="hidden" asp-for="NewReview.MovieId" />
+
+    <div class="form-group">
+        <label asp-for="NewReview.Rating">Note (1 à 5)</label>
+        <input asp-for="NewReview.Rating" type="number" min="1" max="5" class="form-control" />
+        <span asp-validation-for="NewReview.Rating" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="NewReview.Comment">Commentaire</label>
+        <textarea asp-for="NewReview.Comment" class="form-control"></textarea>
+        <span asp-validation-for="NewReview.Comment" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="NewReview.TagsText">Étiquettes (séparées par des virgules)</label>
+        <input asp-for="NewReview.TagsText" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label asp-for="NewReview.Language">Langue</label>
+        <input asp-for="NewReview.Language" class="form-control" />
+    </div>
+
+    <div class="form-check">
+        <input asp-for="NewReview.Spoiler" class="form-check-input" />
+        <label asp-for="NewReview.Spoiler" class="form-check-label">Contient un spoiler</label>
+    </div>
+
+    <button type="submit" class="btn btn-primary mt-2">Envoyer mon avis</button>
+</form>
+
+<hr />
+<a asp-action="Index">Retour à la liste des films</a>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

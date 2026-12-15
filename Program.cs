@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TP2_EFCore.Data;
+using TP2_EFCore.Services;
+using MongoDB.Driver;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,9 +14,28 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection2")));
+        builder.Configuration.GetConnectionString("RentalConnection")));
 
-builder.Services.AddSingleton<MongoDbService>();
+builder.Services.AddScoped<RentalService>();
+
+builder.Services.AddSingleton<IMongoClient>(sp =>
+{
+    var connectionString =
+        builder.Configuration["MongoDb:ConnectionString"];
+
+    return new MongoClient(connectionString);
+});
+
+builder.Services.AddSingleton<IMongoDatabase>(sp =>
+{
+    var client = sp.GetRequiredService<IMongoClient>();
+
+    var databaseName = builder.Configuration["MongoDb:Database"];
+
+    return client.GetDatabase(databaseName);
+});
+
+builder.Services.AddScoped<ReviewService>();
 
 var app = builder.Build();
 

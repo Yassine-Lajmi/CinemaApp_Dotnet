@@ -1,0 +1,30 @@
+
+@model IEnumerable<TP2_EFCore.Models.Customer>
+
+<h2>Liste des clients</h2>
+
+<a asp-action="Create" class="btn btn-primary">
+    Ajouter un client
+</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Nom</th>
+            <th>Email</th>
+            <th>Abonnement</th>
+            <th>Remise</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var customer in Model)
+        {
+            <tr>
+                <td>@customer.Name</td>
+                <td>@customer.Email</td>
+                <td>@customer.MembershipType?.Name</td>
+                <td>@customer.MembershipType?.DiscountPercent %</td>
+            </tr>
+        }
+    </tbody>
+</table>

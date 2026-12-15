@@ -237,3 +237,4 @@ C:\Projects\TP2_EFCore\bin\Debug\net10.0\MongoDB.Driver.dll
 C:\Projects\TP2_EFCore\bin\Debug\net10.0\SharpCompress.dll
 C:\Projects\TP2_EFCore\bin\Debug\net10.0\Snappier.dll
 C:\Projects\TP2_EFCore\bin\Debug\net10.0\ZstdSharp.dll
+C:\Projects\TP2_EFCore\bin\Debug\net10.0\Data\Seed\genres.json
