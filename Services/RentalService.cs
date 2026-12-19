@@ -1,74 +1,140 @@
 
 using Microsoft.EntityFrameworkCore;
-using TP2_EFCore.Data;
+using TP2_EFCore.Repositories;
 using TP2_EFCore.Models;
+using TP2_EFCore.ViewModels;
 
-namespace TP2_EFCore.Services
+namespace TP2_EFCore.Services;
+
+public class RentalService : IRentalService
 {
-    public class RentalService
+    private readonly IRentalRepository _rentalRepository;
+    private readonly IMovieRepository _movieRepository;
+    private readonly ICustomerRepository _customerRepository;
+
+    public RentalService(
+        IRentalRepository rentalRepository,
+        IMovieRepository movieRepository,
+        ICustomerRepository customerRepository)
     {
-        private readonly ApplicationDbContext _catalog;
-        private readonly RentalDbContext _rental;
+        _rentalRepository = rentalRepository;
+        _movieRepository = movieRepository;
+        _customerRepository = customerRepository;
+    }
 
-        public RentalService(
-            ApplicationDbContext catalog,
-            RentalDbContext rental)
+    public async Task<(bool Success, string Message)> Rent(
+        int movieId,
+        int customerId)
+    {
+        var customer = await _customerRepository
+            .GetByIdAsync(customerId);
+
+        if (customer == null)
+            return (false, "Client introuvable.");
+
+        var movie = await _movieRepository
+            .GetByIdAsync(movieId);
+
+        if (movie == null)
+            return (false, "Film introuvable.");
+
+        if (!movie.IsAvailable)
+            return (false, "Film indisponible.");
+
+        try
         {
-            _catalog = catalog;
-            _rental = rental;
-        }
+            movie.IsAvailable = false;
+            _movieRepository.Update(movie);
 
-        public async Task<(bool Success, string Message)> Rent(
-            int movieId, int customerId)
-        {
-            // Vérifier que le client existe
-            var customerExists = await _rental.Customers
-                .AnyAsync(c => c.Id == customerId);
+            await _movieRepository.SaveChangesAsync();
 
-            if (!customerExists)
-                return (false, "Client introuvable.");
-
-            // Réserver le film uniquement s'il est disponible
-            var updated = await _catalog.Movies
-                .Where(m => m.Id == movieId && m.IsAvailable)
-                .ExecuteUpdateAsync(s =>
-                    s.SetProperty(m => m.IsAvailable, false));
-
-            if (updated == 0)
-                return (false, "Film indisponible.");
-
-            try
+            var rental = new Rental
             {
-                var rental = new Rental
-                {
-                    MovieId = movieId,
-                    CustomerId = customerId,
-                    RentedAt = DateTime.UtcNow
-                };
+                MovieId = movieId,
+                CustomerId = customerId,
+                RentedAt = DateTime.UtcNow
+            };
 
-                _rental.Rentals.Add(rental);
-                await _rental.SaveChangesAsync();
+            await _rentalRepository.AddAsync(rental);
+            await _rentalRepository.SaveChangesAsync();
 
-                return (true, "Location effectuée avec succès.");
-            }
-            catch
-            {
-                // Compensation : remettre le film disponible
-                await _catalog.Movies
-                    .Where(m => m.Id == movieId && !m.IsAvailable)
-                    .ExecuteUpdateAsync(s =>
-                        s.SetProperty(m => m.IsAvailable, true));
-
-                return (false,
-                    "Erreur lors de la location. Le film a été remis disponible.");
-            }
+            return (true, "Location effectuée avec succès.");
         }
-
-        public async Task<List<Customer>> GetCustomersAsync()
+        catch
         {
-            return await _rental.Customers
-                .AsNoTracking()
-                .ToListAsync();
+            movie.IsAvailable = true;
+            _movieRepository.Update(movie);
+
+            await _movieRepository.SaveChangesAsync();
+
+            return (false, "Erreur lors de la location.");
         }
+    }
+
+    public async Task<List<RentalHistoryVm>>
+        GetRentalHistoryAsync(int customerId)
+    {
+        var rentals = await _rentalRepository
+            .GetByCustomerIdAsync(customerId);
+
+        var movieIds = rentals
+            .Select(r => r.MovieId)
+            .Distinct()
+            .ToList();
+
+        if (!movieIds.Any())
+            return new List<RentalHistoryVm>();
+
+        var movies = await _movieRepository
+            .GetByIdsAsync(movieIds);
+
+        var movieDictionary = movies.ToDictionary(m => m.Id);
+
+        return rentals.Select(r => new RentalHistoryVm
+        {
+            MovieName = movieDictionary.TryGetValue(
+                r.MovieId, out var movie)
+                    ? movie.Name
+                    : "Film introuvable",
+
+            RentedAt = r.RentedAt
+
+        }).ToList();
+    }
+
+    public async Task<List<RentalHistoryVm>>
+        GetLastRentalsAsync(int customerId, int n)
+    {
+        var rentals = await _rentalRepository
+            .GetLastRentalsAsync(customerId, n);
+
+        var movieIds = rentals
+            .Select(r => r.MovieId)
+            .Distinct()
+            .ToList();
+
+        if (!movieIds.Any())
+            return new List<RentalHistoryVm>();
+
+        var movies = await _movieRepository
+            .GetByIdsAsync(movieIds);
+
+        var movieDictionary = movies.ToDictionary(m => m.Id);
+
+        return rentals.Select(r => new RentalHistoryVm
+        {
+            MovieName = movieDictionary.TryGetValue(
+                r.MovieId, out var movie)
+                    ? movie.Name
+                    : "Film introuvable",
+
+            RentedAt = r.RentedAt
+
+        }).ToList();
+    }
+
+    public async Task<List<Customer>> GetCustomersAsync()
+    {
+        return await _customerRepository.GetAllAsync();
     }
 }
