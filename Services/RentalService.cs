@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TP2_EFCore.Repositories;
 using TP2_EFCore.Models;
 using TP2_EFCore.ViewModels;
+using Microsoft.AspNetCore.Identity;
 
 namespace TP2_EFCore.Services;
 
@@ -12,14 +13,18 @@ public class RentalService : IRentalService
     private readonly IMovieRepository _movieRepository;
     private readonly ICustomerRepository _customerRepository;
 
+    private readonly UserManager<ApplicationUser> _userManager;
+
     public RentalService(
         IRentalRepository rentalRepository,
         IMovieRepository movieRepository,
-        ICustomerRepository customerRepository)
+        ICustomerRepository customerRepository,
+        UserManager<ApplicationUser> userManager)
     {
         _rentalRepository = rentalRepository;
         _movieRepository = movieRepository;
         _customerRepository = customerRepository;
+        _userManager = userManager;
     }
 
     public async Task<(bool Success, string Message)> Rent(
@@ -136,5 +141,79 @@ public class RentalService : IRentalService
     public async Task<List<Customer>> GetCustomersAsync()
     {
         return await _customerRepository.GetAllAsync();
+    }
+
+    public async Task<int?> GetOrCreateCustomerAsync(string userId)
+    {
+        // 1. Retrouver l'utilisateur Identity
+        var user = await _userManager.FindByIdAsync(userId);
+
+        if (user == null)
+            return null;
+
+        // 2. Vérifier si un Customer lui est déjà associé
+        if (user.CustomerId.HasValue)
+        {
+            var existingCustomer = await _customerRepository
+                .GetByIdAsync(user.CustomerId.Value);
+
+            if (existingCustomer != null)
+                return existingCustomer.Id;
+        }
+
+        // 3. Créer un nouveau Customer
+        var customer = new Customer
+        {
+            Name = user.Email ?? user.UserName ?? "Client",
+            Email = user.Email,
+            MembershipTypeId = 1 // Standard
+        };
+
+        try
+        {
+            // 4. Enregistrer le Customer dans RentalDbContext
+            await _customerRepository.AddAsync(customer);
+            await _customerRepository.SaveChangesAsync();
+
+            // 5. Enregistrer son identifiant dans Identity
+            user.CustomerId = customer.Id;
+
+            var result = await _userManager.UpdateAsync(user);
+
+            if (!result.Succeeded)
+            {
+                // Compensation : supprimer le Customer créé
+                _customerRepository.Remove(customer);
+                await _customerRepository.SaveChangesAsync();
+
+                return null;
+            }
+
+            return customer.Id;
+        }
+        catch
+        {
+            // Éviter de conserver un Customer créé sans association
+            if (customer.Id != 0)
+            {
+                _customerRepository.Remove(customer);
+                await _customerRepository.SaveChangesAsync();
+            }
+
+            return null;
+        }
+    }
+
+    public async Task<int?> GetCustomerIdForUserAsync(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+
+        if (user == null || !user.CustomerId.HasValue)
+            return null;
+
+        var customer = await _customerRepository
+            .GetByIdAsync(user.CustomerId.Value);
+
+        return customer?.Id;
     }
 }

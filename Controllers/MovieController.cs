@@ -2,26 +2,23 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TP2_EFCore.Data;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using TP2_EFCore.Models;
 using TP2_EFCore.Services;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace TP2_EFCore.Controllers;
 
 public class MovieController : Controller
 {
     private readonly ApplicationDbContext _db;
-    private readonly RentalService _rentalService;
 
     private readonly ReviewService _reviewService;
 
     public MovieController(
         ApplicationDbContext db,
-        RentalService rentalService,
         ReviewService reviewService)
     {
         _db = db;
-        _rentalService = rentalService;
         _reviewService = reviewService;
     }
 
@@ -109,14 +106,6 @@ public class MovieController : Controller
                 MovieId = id
             }
         };
-
-        var customers = await _rentalService.GetCustomersAsync();
-
-        ViewBag.Customers = new SelectList(
-            customers,
-            "Id",
-            "Name"
-        );
 
         return View(vm);
     }
@@ -209,25 +198,6 @@ public class MovieController : Controller
 
         return RedirectToAction(nameof(Index));
     }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Rent(int movieId, int customerId)
-    {
-        var result = await _rentalService.Rent(movieId, customerId);
-
-        if (!result.Success)
-        {
-            TempData["Error"] = result.Message;
-        }
-        else
-        {
-            TempData["Success"] = result.Message;
-        }
-
-        return RedirectToAction(nameof(Details), new { id = movieId });
-    }
-
 
     [HttpPost]
     [ValidateAntiForgeryToken]

@@ -1,0 +1,40 @@
+
+@model List<TP2_EFCore.ViewModels.RentalHistoryVm>
+
+<h2>Mes locations</h2>
+
+<hr />
+
+@if (Model.Any())
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Film</th>
+                <th>Date de location</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var rental in Model)
+            {
+                <tr>
+                    <td>@rental.MovieName</td>
+                    <td>@rental.RentedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <div class="alert alert-info">
+        Vous n'avez effectué aucune location pour le moment.
+    </div>
+}
+
+<a asp-controller="Movie"
+   asp-action="Index"
+   class="btn btn-secondary">
+    Retour au catalogue
+</a>

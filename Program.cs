@@ -3,6 +3,8 @@ using TP2_EFCore.Data;
 using TP2_EFCore.Services;
 using MongoDB.Driver;
 using TP2_EFCore.Repositories;
+using Microsoft.AspNetCore.Identity;
+using TP2_EFCore.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +18,29 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("RentalConnection")));
+
+builder.Services.AddDbContext<AppIdentityDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("IdentityConnection")));
+
+builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
+{
+    options.SignIn.RequireConfirmedAccount = false;
+})
+.AddRoles<IdentityRole>()
+.AddEntityFrameworkStores<AppIdentityDbContext>();
+
+//Config mot de passe
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireNonAlphanumeric = false;
+});
+
+builder.Services.AddRazorPages();
 
 builder.Services.AddSingleton<IMongoClient>(sp =>
 {
@@ -79,9 +104,11 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.MapRazorPages();
 
 app.MapControllerRoute(
     name: "default",

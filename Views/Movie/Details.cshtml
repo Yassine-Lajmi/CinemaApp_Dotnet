@@ -30,15 +30,27 @@ else
 @* ----- Location (visible seulement si le film est disponible) ----- *@
 @if (Model.Movie.IsAvailable)
 {
-    <form asp-action="Rent" method="post" class="mb-3">
-        <input type="hidden" name="movieId" value="@Model.Movie.Id" />
-        <div class="form-group">
-            <label for="customerId">Client</label>
-            <select id="customerId" name="customerId" class="form-control"
-                    asp-items="(SelectList)ViewBag.Customers"></select>
-        </div>
-        <button type="submit" class="btn btn-success mt-2">Louer</button>
-    </form>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <form asp-controller="Rental"
+              asp-action="Rent"
+              asp-route-movieId="@Model.Movie.Id"
+              method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary">
+                Louer ce film
+            </button>
+        </form>
+    }
+    else
+    {
+        <a asp-area="Identity"
+           asp-page="/Account/Login"
+           asp-route-returnUrl="@Url.Action("Details", "Movie", new { id = Model.Movie.Id })"
+           class="btn btn-primary">
+            Connectez-vous pour louer ce film
+        </a>
+    }
 }
 else
 {

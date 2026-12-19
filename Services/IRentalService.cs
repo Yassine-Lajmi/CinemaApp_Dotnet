@@ -18,4 +18,8 @@ public interface IRentalService
         int n);
 
     Task<List<Customer>> GetCustomersAsync();
+
+    Task<int?> GetOrCreateCustomerAsync(string userId);
+
+    Task<int?> GetCustomerIdForUserAsync(string userId);
 }
