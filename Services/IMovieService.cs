@@ -44,4 +44,28 @@ public interface IMovieService
         int genreId,
         int page,
         int pageSize);
+
+    // Opérations utilisées par MovieController
+
+    Task<(List<Movie> Movies, int TotalCount)> GetMoviesPageAsync(
+        string? sortOrder,
+        int page,
+        int pageSize);
+
+    Task<Movie?> GetMovieByIdAsync(int id);
+
+    Task<List<Genre>> GetAllGenresAsync();
+
+    Task CreateMovieAsync(Movie movie);
+
+    Task<MovieUpdateResult> UpdateMovieAsync(Movie movie);
+
+    Task<bool> DeleteMovieAsync(int id);
+}
+
+public enum MovieUpdateResult
+{
+    Success,
+    NotFound,
+    Conflict
 }

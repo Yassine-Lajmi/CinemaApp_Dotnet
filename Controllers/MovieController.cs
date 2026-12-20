@@ -1,35 +1,35 @@
 
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using TP2_EFCore.Data;
-using TP2_EFCore.Models;
-using TP2_EFCore.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Authorization;
-
+using TP2_EFCore.Models;
+using TP2_EFCore.Services;
 
 namespace TP2_EFCore.Controllers;
 
 public class MovieController : Controller
 {
-    private readonly ApplicationDbContext _db;
-
+    private readonly IMovieService _movieService;
     private readonly ReviewService _reviewService;
 
     public MovieController(
-        ApplicationDbContext db,
+        IMovieService movieService,
         ReviewService reviewService)
     {
-        _db = db;
+        _movieService = movieService;
         _reviewService = reviewService;
     }
 
+    // INDEX : afficher les films avec tri et pagination
     [AllowAnonymous]
     public async Task<IActionResult> Index(
         string sortOrder,
         int page = 1,
         int pageSize = 5)
     {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
         ViewBag.NameSortParm =
             sortOrder == "name" ? "name_desc" : "name";
 
@@ -39,64 +39,30 @@ public class MovieController : Controller
         ViewBag.CurrentSort = sortOrder;
         ViewBag.CurrentPageSize = pageSize;
 
-        // Requête de départ
-        var movies = _db.Movies
-            .Include(m => m.Genre)
-            .AsNoTracking();
-
-        // Tri
-        switch (sortOrder)
-        {
-            case "name":
-                movies = movies.OrderBy(m => m.Name);
-                break;
-
-            case "name_desc":
-                movies = movies.OrderByDescending(m => m.Name);
-                break;
-
-            case "genre":
-                movies = movies.OrderBy(m => m.Genre!.Name);
-                break;
-
-            case "genre_desc":
-                movies = movies.OrderByDescending(m => m.Genre!.Name);
-                break;
-
-            default:
-                movies = movies.OrderBy(m => m.Id);
-                break;
-        }
-
-        // Nombre total de films
-        int totalMovies = await movies.CountAsync();
-
-        // Pagination
-        var result = await movies
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
+        var result = await _movieService.GetMoviesPageAsync(
+            sortOrder,
+            page,
+            pageSize
+        );
 
         ViewBag.CurrentPage = page;
-        ViewBag.TotalPages =
-            (int)Math.Ceiling(totalMovies / (double)pageSize);
+        ViewBag.TotalPages = (int)Math.Ceiling(
+            result.TotalCount / (double)pageSize
+        );
 
-        return View(result);
+        return View(result.Movies);
     }
 
+    // DETAILS : afficher les détails d'un film et ses avis
     [AllowAnonymous]
     public async Task<IActionResult> Details(int id)
     {
-        var movie = await _db.Movies
-            .Include(m => m.Genre)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(m => m.Id == id);
+        var movie = await _movieService.GetMovieByIdAsync(id);
 
         if (movie == null)
             return NotFound();
 
         var reviews = await _reviewService.GetByMovieIdAsync(id);
-
         var average = await _reviewService.GetAverageRatingAsync(id);
 
         var vm = new MovieDetailsViewModel
@@ -113,6 +79,7 @@ public class MovieController : Controller
         return View(vm);
     }
 
+    // CREATE : afficher le formulaire
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create()
     {
@@ -120,6 +87,7 @@ public class MovieController : Controller
         return View();
     }
 
+    // CREATE : enregistrer un nouveau film
     [Authorize(Roles = "Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -132,10 +100,7 @@ public class MovieController : Controller
             return View(movie);
         }
 
-        movie.IsAvailable = true;
-
-        _db.Movies.Add(movie);
-        await _db.SaveChangesAsync();
+        await _movieService.CreateMovieAsync(movie);
 
         return RedirectToAction(nameof(Index));
     }
@@ -144,7 +109,7 @@ public class MovieController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Edit(int id)
     {
-        var movie = await _db.Movies.FindAsync(id);
+        var movie = await _movieService.GetMovieByIdAsync(id);
 
         if (movie == null)
             return NotFound();
@@ -171,38 +136,28 @@ public class MovieController : Controller
             return View(movie);
         }
 
-        // Récupérer le film existant depuis la base
-        var existingMovie = await _db.Movies.FindAsync(id);
+        var result = await _movieService.UpdateMovieAsync(movie);
 
-        if (existingMovie == null)
-            return NotFound();
-
-        // Utiliser la version envoyée par le formulaire
-        // comme valeur originale pour la vérification de concurrence
-        _db.Entry(existingMovie)
-            .Property(m => m.RowVersion)
-            .OriginalValue = movie.RowVersion;
-
-        // Modifier uniquement les champs autorisés
-        existingMovie.Name = movie.Name;
-        existingMovie.GenreId = movie.GenreId;
-
-        try
+        switch (result)
         {
-            await _db.SaveChangesAsync();
+            case MovieUpdateResult.NotFound:
+                return NotFound();
 
-            return RedirectToAction(nameof(Index));
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "Ce film a été modifié par un autre administrateur. " +
-                "Veuillez recharger la page avant de réessayer."
-            );
+            case MovieUpdateResult.Conflict:
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Ce film a été modifié par un autre administrateur. " +
+                    "Veuillez recharger la page avant de réessayer."
+                );
 
-            await LoadGenres();
-            return View(movie);
+                await LoadGenres();
+                return View(movie);
+
+            case MovieUpdateResult.Success:
+                return RedirectToAction(nameof(Index));
+
+            default:
+                return StatusCode(500);
         }
     }
 
@@ -210,9 +165,7 @@ public class MovieController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
-        var movie = await _db.Movies
-            .Include(m => m.Genre)
-            .FirstOrDefaultAsync(m => m.Id == id);
+        var movie = await _movieService.GetMovieByIdAsync(id);
 
         if (movie == null)
             return NotFound();
@@ -226,17 +179,12 @@ public class MovieController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var movie = await _db.Movies.FindAsync(id);
-
-        if (movie != null)
-        {
-            _db.Movies.Remove(movie);
-            await _db.SaveChangesAsync();
-        }
+        await _movieService.DeleteMovieAsync(id);
 
         return RedirectToAction(nameof(Index));
     }
 
+    // ADD REVIEW : ajouter un avis
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddReview(
@@ -244,8 +192,13 @@ public class MovieController : Controller
     {
         if (!ModelState.IsValid)
         {
-            TempData["Error"] = "Veuillez vérifier les informations de votre avis.";
-            return RedirectToAction(nameof(Details), new { id = input.MovieId });
+            TempData["Error"] =
+                "Veuillez vérifier les informations de votre avis.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = input.MovieId }
+            );
         }
 
         var review = new Review
@@ -254,24 +207,33 @@ public class MovieController : Controller
             Rating = input.Rating,
             Comment = input.Comment,
             Tags = (input.TagsText ?? "")
-                .Split(',', StringSplitOptions.RemoveEmptyEntries
-                        | StringSplitOptions.TrimEntries)
+                .Split(
+                    ',',
+                    StringSplitOptions.RemoveEmptyEntries |
+                    StringSplitOptions.TrimEntries
+                )
                 .ToList(),
             Spoiler = input.Spoiler,
             Language = input.Language
         };
 
         await _reviewService.AddAsync(review);
+
         TempData["Success"] = "Merci pour votre avis !";
-        return RedirectToAction(nameof(Details), new { id = input.MovieId });
+
+        return RedirectToAction(
+            nameof(Details),
+            new { id = input.MovieId }
+        );
     }
 
-
-    // Charger la liste des genres
+    // Charger les genres pour les listes déroulantes
     private async Task LoadGenres()
     {
+        var genres = await _movieService.GetAllGenresAsync();
+
         ViewBag.GenreId = new SelectList(
-            await _db.Genres.ToListAsync(),
+            genres,
             "Id",
             "Name"
         );

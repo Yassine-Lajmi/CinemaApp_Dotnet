@@ -80,6 +80,8 @@ builder.Services.AddScoped<IRentalService>(
  
 builder.Services.AddScoped<IMovieService, MovieService>();
 
+builder.Services.AddScoped<IGenreService, GenreService>();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())

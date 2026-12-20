@@ -1,31 +1,36 @@
 
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using TP2_EFCore.Data;
-using TP2_EFCore.Models;
 using Microsoft.AspNetCore.Authorization;
+using TP2_EFCore.Models;
+using TP2_EFCore.Services;
 
 namespace TP2_EFCore.Controllers;
 
 [Authorize(Roles = "Admin")]
 public class GenreController : Controller
 {
-    private readonly ApplicationDbContext _db;
+    private readonly IGenreService _genreService;
 
-    public GenreController(ApplicationDbContext db)
+    public GenreController(IGenreService genreService)
     {
-        _db = db;
+        _genreService = genreService;
     }
 
+    // INDEX : afficher tous les genres
     public async Task<IActionResult> Index()
     {
-        return View(
-            await _db.Genres.AsNoTracking().ToListAsync()
-        );
+        var genres = await _genreService.GetAllGenresAsync();
+
+        return View(genres);
     }
 
-    public IActionResult Create() => View();
+    // CREATE : afficher le formulaire
+    public IActionResult Create()
+    {
+        return View();
+    }
 
+    // CREATE : enregistrer un nouveau genre
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -34,9 +39,7 @@ public class GenreController : Controller
         if (!ModelState.IsValid)
             return View(genre);
 
-        _db.Genres.Add(genre);
-
-        await _db.SaveChangesAsync();
+        await _genreService.CreateGenreAsync(genre);
 
         return RedirectToAction(nameof(Index));
     }

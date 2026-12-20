@@ -38,4 +38,13 @@ public class MovieRepository
             .Include(m => m.Genre)
             .ToListAsync();
     }
+
+    public void SetOriginalRowVersion(
+        Movie movie,
+        byte[] rowVersion)
+    {
+        _context.Entry(movie)
+            .Property(m => m.RowVersion)
+            .OriginalValue = rowVersion;
+    }
 }

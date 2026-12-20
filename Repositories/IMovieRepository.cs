@@ -12,4 +12,6 @@ public interface IMovieRepository
     Task<List<Movie>> GetAvailableAsync();
 
     Task<List<Movie>> GetByIdsAsync(IEnumerable<int> movieIds);
+
+    void SetOriginalRowVersion(Movie movie, byte[] rowVersion);
 }

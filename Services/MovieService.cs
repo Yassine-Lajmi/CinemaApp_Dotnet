@@ -301,4 +301,110 @@ public class MovieService : IMovieService
 
         return result;
     }
+
+    public async Task<(List<Movie> Movies, int TotalCount)>
+    GetMoviesPageAsync(
+        string? sortOrder,
+        int page,
+        int pageSize)
+    {
+        if (page < 1)
+            page = 1;
+
+        if (pageSize < 1)
+            pageSize = 5;
+
+        if (pageSize > 100)
+            pageSize = 100;
+
+        var query = _movieRepository.Query()
+            .Include(m => m.Genre)
+            .AsNoTracking();
+
+        int totalCount = await query.CountAsync();
+
+        query = sortOrder switch
+        {
+            "name" => query.OrderBy(m => m.Name),
+            "name_desc" => query.OrderByDescending(m => m.Name),
+            "genre" => query.OrderBy(m => m.Genre!.Name),
+            "genre_desc" => query.OrderByDescending(m => m.Genre!.Name),
+            _ => query.OrderBy(m => m.Id)
+        };
+
+        var movies = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return (movies, totalCount);
+    }
+
+    public async Task<Movie?> GetMovieByIdAsync(int id)
+    {
+        return await _movieRepository.Query()
+            .Include(m => m.Genre)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == id);
+    }
+
+    public async Task<List<Genre>> GetAllGenresAsync()
+    {
+        return await _genreRepository.GetAllAsync();
+    }
+
+    public async Task CreateMovieAsync(Movie movie)
+    {
+        movie.IsAvailable = true;
+
+        await _movieRepository.AddAsync(movie);
+
+        await _movieRepository.SaveChangesAsync();
+    }
+
+    public async Task<MovieUpdateResult> UpdateMovieAsync(Movie movie)
+    {
+        var existingMovie = await _movieRepository
+            .GetByIdAsync(movie.Id);
+
+        if (existingMovie == null)
+            return MovieUpdateResult.NotFound;
+
+        // Vérifier la version envoyée par le formulaire
+        if (movie.RowVersion == null)
+            return MovieUpdateResult.Conflict;
+
+        _movieRepository.SetOriginalRowVersion(
+            existingMovie,
+            movie.RowVersion);
+
+        // Modifier uniquement les champs autorisés
+        existingMovie.Name = movie.Name;
+        existingMovie.GenreId = movie.GenreId;
+
+        try
+        {
+            await _movieRepository.SaveChangesAsync();
+
+            return MovieUpdateResult.Success;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return MovieUpdateResult.Conflict;
+        }
+    }
+
+    public async Task<bool> DeleteMovieAsync(int id)
+    {
+        var movie = await _movieRepository.GetByIdAsync(id);
+
+        if (movie == null)
+            return false;
+
+        _movieRepository.Remove(movie);
+
+        await _movieRepository.SaveChangesAsync();
+
+        return true;
+    }
 }
