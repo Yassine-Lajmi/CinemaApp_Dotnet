@@ -418,3 +418,4 @@ C:\Projects\TP2_EFCore\bin\Debug\net10.0\ru\Microsoft.CodeAnalysis.Scripting.res
 C:\Projects\TP2_EFCore\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Scripting.resources.dll
 C:\Projects\TP2_EFCore\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Scripting.resources.dll
 C:\Projects\TP2_EFCore\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Scripting.resources.dll
+C:\Projects\TP2_EFCore\obj\Debug\net10.0\TP2_EFCore.sourcelink.json
