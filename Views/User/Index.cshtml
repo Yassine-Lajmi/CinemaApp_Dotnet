@@ -1,0 +1,22 @@
+@model List<TP2_EFCore.ViewModels.UserListVm>
+
+<h1>Liste des utilisateurs</h1>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Email</th>
+            <th>Ville</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var user in Model)
+        {
+            <tr>
+                <td>@user.Email</td>
+                <td>@user.City</td>
+            </tr>
+        }
+    </tbody>
+</table>
