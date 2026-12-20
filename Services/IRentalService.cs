@@ -22,4 +22,8 @@ public interface IRentalService
     Task<int?> GetOrCreateCustomerAsync(string userId);
 
     Task<int?> GetCustomerIdForUserAsync(string userId);
+
+    Task<RentalHistoryVm?> GetRentalDetailsForUserAsync(
+        int rentalId,
+        string userId);
 }

@@ -5,6 +5,8 @@ using TP2_EFCore.Data;
 using TP2_EFCore.Models;
 using TP2_EFCore.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace TP2_EFCore.Controllers;
 
@@ -22,7 +24,7 @@ public class MovieController : Controller
         _reviewService = reviewService;
     }
 
-    
+    [AllowAnonymous]
     public async Task<IActionResult> Index(
         string sortOrder,
         int page = 1,
@@ -82,6 +84,7 @@ public class MovieController : Controller
         return View(result);
     }
 
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int id)
     {
         var movie = await _db.Movies
@@ -110,12 +113,14 @@ public class MovieController : Controller
         return View(vm);
     }
 
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create()
     {
         await LoadGenres();
         return View();
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -136,6 +141,7 @@ public class MovieController : Controller
     }
 
     // EDIT : afficher le formulaire
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Edit(int id)
     {
         var movie = await _db.Movies.FindAsync(id);
@@ -149,11 +155,12 @@ public class MovieController : Controller
     }
 
     // EDIT : enregistrer les modifications
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         int id,
-        [Bind("Id,Name,GenreId")] Movie movie)
+        [Bind("Id,Name,GenreId,RowVersion")] Movie movie)
     {
         if (id != movie.Id)
             return NotFound();
@@ -164,13 +171,43 @@ public class MovieController : Controller
             return View(movie);
         }
 
-        _db.Movies.Update(movie);
-        await _db.SaveChangesAsync();
+        // Récupérer le film existant depuis la base
+        var existingMovie = await _db.Movies.FindAsync(id);
 
-        return RedirectToAction(nameof(Index));
+        if (existingMovie == null)
+            return NotFound();
+
+        // Utiliser la version envoyée par le formulaire
+        // comme valeur originale pour la vérification de concurrence
+        _db.Entry(existingMovie)
+            .Property(m => m.RowVersion)
+            .OriginalValue = movie.RowVersion;
+
+        // Modifier uniquement les champs autorisés
+        existingMovie.Name = movie.Name;
+        existingMovie.GenreId = movie.GenreId;
+
+        try
+        {
+            await _db.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "Ce film a été modifié par un autre administrateur. " +
+                "Veuillez recharger la page avant de réessayer."
+            );
+
+            await LoadGenres();
+            return View(movie);
+        }
     }
 
     // DELETE : afficher la confirmation
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         var movie = await _db.Movies
@@ -184,6 +221,7 @@ public class MovieController : Controller
     }
 
     // DELETE : supprimer le film
+    [Authorize(Roles = "Admin")]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

@@ -84,4 +84,22 @@ public class RentalController : Controller
 
         return View(rentals);
     }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var userId = _userManager.GetUserId(User);
+
+        if (string.IsNullOrEmpty(userId))
+            return Challenge();
+
+        var rental = await _rentalService
+            .GetRentalDetailsForUserAsync(id, userId);
+
+        // Location inexistante ou appartenant à un autre client
+        if (rental == null)
+            return NotFound();
+
+        return View(rental);
+    }
 }

@@ -1,0 +1,25 @@
+@model TP2_EFCore.ViewModels.RentalHistoryVm
+
+<h1>Détails de la location</h1>
+
+<div class="card">
+    <div class="card-body">
+
+        <h5 class="card-title">@Model.MovieName</h5>
+
+        <p>
+            <strong>Numéro de location :</strong>
+            @Model.RentalId
+        </p>
+
+        <p>
+            <strong>Date de location :</strong>
+            @Model.RentedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+        </p>
+
+        <a asp-action="MyRentals" class="btn btn-secondary">
+            Retour à mes locations
+        </a>
+
+    </div>
+</div>

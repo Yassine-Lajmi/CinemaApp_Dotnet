@@ -52,7 +52,20 @@ public class RentalService : IRentalService
             _movieRepository.Update(movie);
 
             await _movieRepository.SaveChangesAsync();
+        }
+        catch(DbUpdateConcurrencyException){
+            // Un autre utilisateur a modifié le film entre-temps.
+            return (false,
+                "Ce film vient d'être loué par un autre utilisateur.");
+        }
+        catch (Exception)
+        {
+            return (false,
+                "Erreur lors de la réservation du film.");
+        }
 
+         try
+        {
             var rental = new Rental
             {
                 MovieId = movieId,
@@ -65,14 +78,28 @@ public class RentalService : IRentalService
 
             return (true, "Location effectuée avec succès.");
         }
-        catch
+        catch(Exception)
         {
-            movie.IsAvailable = true;
-            _movieRepository.Update(movie);
+                // 5. Compensation : libérer le film si l'enregistrement
+            // de la location a échoué.
+            try
+            {
+                movie.IsAvailable = true;
 
-            await _movieRepository.SaveChangesAsync();
+                _movieRepository.Update(movie);
 
-            return (false, "Erreur lors de la location.");
+                await _movieRepository.SaveChangesAsync();
+            }
+            catch (Exception)
+            {
+                // La compensation a également échoué.
+                // Ne pas masquer le problème en affirmant que
+                // le film est de nouveau disponible.
+            }
+
+            return (false,
+                "La location n'a pas pu être enregistrée. " +
+                "Veuillez vérifier la disponibilité du film.");
         }
     }
 
@@ -97,6 +124,8 @@ public class RentalService : IRentalService
 
         return rentals.Select(r => new RentalHistoryVm
         {
+            RentalId = r.Id,
+
             MovieName = movieDictionary.TryGetValue(
                 r.MovieId, out var movie)
                     ? movie.Name
@@ -128,6 +157,8 @@ public class RentalService : IRentalService
 
         return rentals.Select(r => new RentalHistoryVm
         {
+            RentalId = r.Id,
+            
             MovieName = movieDictionary.TryGetValue(
                 r.MovieId, out var movie)
                     ? movie.Name
@@ -215,5 +246,36 @@ public class RentalService : IRentalService
             .GetByIdAsync(user.CustomerId.Value);
 
         return customer?.Id;
+    }
+
+    public async Task<RentalHistoryVm?> GetRentalDetailsForUserAsync(
+        int rentalId,
+        string userId)
+    {
+        // Récupérer le client associé à l'utilisateur connecté
+        var customerId = await GetCustomerIdForUserAsync(userId);
+
+        if (!customerId.HasValue)
+            return null;
+
+        // Récupérer la location demandée
+        var rental = await _rentalRepository.GetByIdAsync(rentalId);
+
+        if (rental == null)
+            return null;
+
+        // Vérifier que cette location appartient bien à l'utilisateur
+        if (rental.CustomerId != customerId.Value)
+            return null;
+
+        // Récupérer les informations du film
+        var movie = await _movieRepository.GetByIdAsync(rental.MovieId);
+
+        return new RentalHistoryVm
+        {
+            RentalId = rental.Id,
+            MovieName = movie?.Name ?? "Film introuvable",
+            RentedAt = rental.RentedAt
+        };
     }
 }

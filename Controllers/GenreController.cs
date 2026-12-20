@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TP2_EFCore.Data;
 using TP2_EFCore.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace TP2_EFCore.Controllers;
 
+[Authorize(Roles = "Admin")]
 public class GenreController : Controller
 {
     private readonly ApplicationDbContext _db;

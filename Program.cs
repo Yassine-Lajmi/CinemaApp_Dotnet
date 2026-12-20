@@ -84,6 +84,16 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
+    var services = scope.ServiceProvider;
+
+    await IdentitySeeder.SeedAsync(
+        services,
+        app.Configuration);
+}
+
+/*Afficher SQL
+using (var scope = app.Services.CreateScope())
+{
     var movieService = scope.ServiceProvider
         .GetRequiredService<IMovieService>();
 
@@ -91,7 +101,7 @@ using (var scope = app.Services.CreateScope())
 
     Console.WriteLine("SQL GENERATED:");
     Console.WriteLine(sql);
-}
+}*/
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
