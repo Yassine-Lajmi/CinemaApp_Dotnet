@@ -65,24 +65,7 @@ builder.Services.Configure<IdentityOptions>(options =>
 
 builder.Services.AddRazorPages();
 
-builder.Services.AddSingleton<IMongoClient>(sp =>
-{
-    var connectionString =
-        builder.Configuration["MongoDb:ConnectionString"];
-
-    return new MongoClient(connectionString);
-});
-
-builder.Services.AddSingleton<IMongoDatabase>(sp =>
-{
-    var client = sp.GetRequiredService<IMongoClient>();
-
-    var databaseName = builder.Configuration["MongoDb:Database"];
-
-    return client.GetDatabase(databaseName);
-});
-
-builder.Services.AddScoped<ReviewService>();
+builder.Services.AddSingleton<ReviewService>();
 
 builder.Services.AddScoped(
     typeof(IGenericRepository<,>),

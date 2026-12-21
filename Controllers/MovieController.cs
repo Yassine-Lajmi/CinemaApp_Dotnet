@@ -3,6 +3,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Authorization;
 using TP2_EFCore.Models;
+using TP2_EFCore.ViewModels;
+using MongoDB.Driver;
+//using MongoDB.Driver.Core.Servers;
+
 using TP2_EFCore.Services;
 
 namespace TP2_EFCore.Controllers;
@@ -12,12 +16,16 @@ public class MovieController : Controller
     private readonly IMovieService _movieService;
     private readonly ReviewService _reviewService;
 
+    private readonly ILogger<MovieController> _logger;
+
     public MovieController(
         IMovieService movieService,
-        ReviewService reviewService)
+        ReviewService reviewService,
+        ILogger<MovieController> logger)
     {
         _movieService = movieService;
         _reviewService = reviewService;
+        _logger = logger;
     }
 
     // INDEX : afficher les films avec tri et pagination
@@ -53,7 +61,7 @@ public class MovieController : Controller
         return View(result.Movies);
     }
 
-    // DETAILS : afficher les détails d'un film et ses avis
+    // DETAILS : afficher les informations du film
     [AllowAnonymous]
     public async Task<IActionResult> Details(int id)
     {
@@ -62,14 +70,9 @@ public class MovieController : Controller
         if (movie == null)
             return NotFound();
 
-        var reviews = await _reviewService.GetByMovieIdAsync(id);
-        var average = await _reviewService.GetAverageRatingAsync(id);
-
         var vm = new MovieDetailsViewModel
         {
             Movie = movie,
-            Reviews = reviews,
-            AverageRating = average,
             NewReview = new ReviewInputViewModel
             {
                 MovieId = id
@@ -77,6 +80,98 @@ public class MovieController : Controller
         };
 
         return View(vm);
+    }
+
+    // Charger les reviews indépendamment des détails du film
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> LoadReviews(int id)
+    {
+        var vm = new ReviewsSectionViewModel();
+
+        // Cas 1 : configuration MongoDB absente
+        if (!_reviewService.IsConfigured)
+        {
+            vm.Status = ReviewsStatus.ConfigurationMissing;
+
+            return PartialView("_ReviewsSection", vm);
+        }
+
+        try
+        {
+            vm.Reviews = await _reviewService.GetByMovieIdAsync(id);
+            vm.AverageRating =
+                await _reviewService.GetAverageRatingAsync(id);
+
+            vm.Status = ReviewsStatus.Success;
+        }
+        catch (MongoAuthenticationException ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Authentification MongoDB refusée lors du chargement des reviews du film {MovieId}.",
+                id
+            );
+
+            vm.Status = ReviewsStatus.Unavailable;
+            vm.ErrorType = "Authentification refusée";
+            vm.ErrorMessage =
+                "MongoDB a refusé l'authentification. Vérifiez les identifiants configurés.";
+        }
+        catch (MongoCommandException ex) when (ex.Code == 13)
+        {
+            _logger.LogWarning(
+                ex,
+                "Accès MongoDB non autorisé pour le film {MovieId}.",
+                id
+            );
+
+            vm.Status = ReviewsStatus.Unavailable;
+            vm.ErrorType = "Accès refusé";
+            vm.ErrorMessage =
+                "L'utilisateur MongoDB ne possède pas les permissions nécessaires.";
+        }
+        /*catch (MongoServerSelectionException ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Serveur MongoDB inaccessible lors du chargement du film {MovieId}.",
+                id
+            );
+
+            vm.Status = ReviewsStatus.Unavailable;
+            vm.ErrorType = "Serveur inaccessible";
+            vm.ErrorMessage =
+                "Impossible de joindre MongoDB. Vérifiez votre connexion Internet et la liste des adresses IP autorisées sur MongoDB Atlas.";
+        }*/
+        catch (MongoException ex)
+        {
+            _logger.LogError(
+                ex,
+                "Erreur MongoDB lors du chargement des reviews du film {MovieId}.",
+                id
+            );
+
+            vm.Status = ReviewsStatus.Unavailable;
+            vm.ErrorType = "Erreur MongoDB";
+            vm.ErrorMessage =
+                "Une erreur est survenue lors de la récupération des avis.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Erreur inattendue lors du chargement des reviews du film {MovieId}.",
+                id
+            );
+
+            vm.Status = ReviewsStatus.Unavailable;
+            vm.ErrorType = "Erreur inattendue";
+            vm.ErrorMessage =
+                "Les avis ne peuvent pas être chargés pour le moment.";
+        }
+
+        return PartialView("_ReviewsSection", vm);
     }
 
     // CREATE : afficher le formulaire
@@ -217,9 +312,27 @@ public class MovieController : Controller
             Language = input.Language
         };
 
-        await _reviewService.AddAsync(review);
+        try
+        {
+            await _reviewService.AddAsync(review);
 
-        TempData["Success"] = "Merci pour votre avis !";
+            TempData["Success"] = "Merci pour votre avis !";
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "Configuration MongoDB absente.");
+
+            TempData["Error"] =
+                "Les avis ne sont pas configurés sur le serveur.";
+        }
+        catch (MongoException ex)
+        {
+            _logger.LogError(ex, "Impossible d'enregistrer l'avis dans MongoDB.");
+
+            TempData["Error"] =
+                "Impossible d'enregistrer votre avis pour le moment. " +
+                "Veuillez vérifier la disponibilité du service et réessayer.";
+        }
 
         return RedirectToAction(
             nameof(Details),

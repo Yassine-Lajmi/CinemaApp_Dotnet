@@ -1,0 +1,92 @@
+@using TP2_EFCore.ViewModels
+
+@model TP2_EFCore.ViewModels.ReviewsSectionViewModel
+
+@if (Model.Status == ReviewsStatus.ConfigurationMissing)
+{
+    <div class="alert alert-warning">
+        <h5>Configuration MongoDB manquante</h5>
+
+        <p>
+            La section des avis n'est pas configurée sur cette machine.
+            Les autres fonctionnalités du site restent disponibles.
+        </p>
+
+        <p>Pour activer les avis, ouvrez un terminal dans le dossier du projet et exécutez :</p>
+
+        <pre><code>dotnet user-secrets set "MongoDb:ConnectionString" "VOTRE_CHAINE_MONGODB"
+dotnet user-secrets set "MongoDb:Database" "CinemaReviews"</code></pre>
+
+        <button type="button"
+                class="btn btn-outline-primary"
+                onclick="loadReviews()">
+            Réessayer
+        </button>
+    </div>
+}
+else if (Model.Status == ReviewsStatus.Unavailable)
+{
+    <div class="alert alert-danger">
+        <h5>Impossible de charger les avis</h5>
+
+        <p>@Model.ErrorMessage</p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorType))
+        {
+            <small class="text-muted">
+                Type de problème : @Model.ErrorType
+            </small>
+        }
+
+        <div class="mt-3">
+            <button type="button"
+                    class="btn btn-outline-danger"
+                    onclick="loadReviews()">
+                Réessayer
+            </button>
+        </div>
+    </div>
+}
+else if (Model.Status == ReviewsStatus.Success)
+{
+    @if (Model.AverageRating.HasValue)
+    {
+        <p>
+            <strong>Note moyenne :</strong>
+            @Model.AverageRating.Value.ToString("0.00") / 5
+        </p>
+    }
+
+    @if (Model.Reviews.Any())
+    {
+        foreach (var review in Model.Reviews)
+        {
+            <div class="card mb-2">
+                <div class="card-body">
+                    <p>Note : @review.Rating / 5</p>
+                    <p>@review.Comment</p>
+
+                    @if (review.Tags.Any())
+                    {
+                        <p>
+                            Tags : @string.Join(", ", review.Tags)
+                        </p>
+                    }
+
+                    @if (review.Spoiler == true)
+                    {
+                        <p class="text-danger">
+                            Contient un spoiler
+                        </p>
+                    }
+
+                    <small>@review.Language</small>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <p>Aucun avis pour ce film pour le moment.</p>
+    }
+}

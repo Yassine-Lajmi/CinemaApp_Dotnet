@@ -8,22 +8,9 @@
 {
     <div class="alert alert-success">@TempData["Success"]</div>
 }
-@if (ViewBag.MongoError != null)
-{
-    <div class="alert alert-warning">@ViewBag.MongoError</div>
-}
 
 <h2>@Model.Movie.Name</h2>
 <p>Genre : @Model.Movie.Genre?.Name</p>
-
-@if (Model.AverageRating.HasValue)
-{
-    <p>Note moyenne : @Model.AverageRating.Value.ToString("0.00") / 5</p>
-}
-else
-{
-    <p>Aucun avis pour ce film.</p>
-}
 
 <hr />
 
@@ -59,34 +46,23 @@ else
 
 <hr />
 
+
 <h3>Avis des clients</h3>
 
-@if (Model.Reviews.Any())
-{
-    foreach (var review in Model.Reviews)
-    {
-        <div class="card mb-2">
-            <div class="card-body">
-                <p>Note : @review.Rating / 5</p>
-                <p>@review.Comment</p>
+<div id="reviews-container"
+     data-url="@Url.Action("LoadReviews", "Movie", new { id = Model.Movie.Id })">
 
-                @if (review.Tags.Any())
-                {
-                    <p>Tags : @string.Join(", ", review.Tags)</p>
-                }
-                @if (review.Spoiler == true)
-                {
-                    <p class="text-danger">Contient un spoiler</p>
-                }
-                <small>@review.Language</small>
-            </div>
+    <div class="text-center p-3">
+        <div class="spinner-border text-primary"
+             role="status">
+            <span class="visually-hidden">Chargement...</span>
         </div>
-    }
-}
-else
-{
-    <p>Aucun avis pour ce film pour le moment.</p>
-}
+
+        <p class="mt-2 text-muted">
+            Chargement des avis...
+        </p>
+    </div>
+</div>
 
 <hr />
 
@@ -128,6 +104,67 @@ else
 <hr />
 <a asp-action="Index">Retour à la liste des films</a>
 
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        async function loadReviews() {
+            const container =
+                document.getElementById("reviews-container");
+
+            const url = container.dataset.url;
+
+            // Afficher le chargement
+            container.innerHTML = `
+                <div class="text-center p-3">
+                    <div class="spinner-border text-primary"
+                         role="status">
+                        <span class="visually-hidden">Chargement...</span>
+                    </div>
+                    <p class="mt-2 text-muted">
+                        Chargement des avis...
+                    </p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch(url, {
+                    method: "GET",
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error("Erreur HTTP " + response.status);
+                }
+
+                const html = await response.text();
+
+                container.innerHTML = html;
+            }
+            catch (error) {
+                console.error("Erreur de chargement des reviews :", error);
+
+                container.innerHTML = `
+                    <div class="alert alert-warning">
+                        <h5>Chargement impossible</h5>
+                        <p>
+                            Une erreur de communication est survenue.
+                            Veuillez réessayer.
+                        </p>
+                        <button type="button"
+                                class="btn btn-outline-primary"
+                                onclick="loadReviews()">
+                            Réessayer
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Charger les reviews dès l'ouverture de la page
+        document.addEventListener("DOMContentLoaded", loadReviews);
+    </script>
 }
