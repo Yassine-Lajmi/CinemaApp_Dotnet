@@ -15,7 +15,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TP2_EFCore")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6e29d2392801411ab7b3187930966632470097a3")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1b4be59dab118289a485615e7534dda453eec6fd")]
 [assembly: System.Reflection.AssemblyProductAttribute("TP2_EFCore")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TP2_EFCore")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

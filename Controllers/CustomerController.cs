@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using TP2_EFCore.Data;
 using TP2_EFCore.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace TP2_EFCore.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class CustomerController : Controller
     {
         private readonly RentalDbContext _db;
