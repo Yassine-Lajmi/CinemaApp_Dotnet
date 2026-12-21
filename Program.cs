@@ -8,6 +8,29 @@ using TP2_EFCore.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+/*test secret providers
+var config = (IConfigurationRoot)builder.Configuration;
+
+string[] keys =
+{
+    "MongoDb:ConnectionString",
+    "MongoDb:Database",
+    "Admin:Email",
+    "Admin:Password"
+};
+
+foreach (var key in keys)
+{
+    var provider = config.Providers
+        .Reverse()
+        .FirstOrDefault(p => p.TryGet(key, out _));
+
+    Console.WriteLine(
+        $"{key} : fourni par {provider?.ToString() ?? "Aucune source"}"
+    );
+}
+//Fin test*/
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 

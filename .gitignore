@@ -15,6 +15,7 @@ obj/
 
 # .NET User Secrets and local configuration
 appsettings.Local.json
+secrets.json
 
 # Environment variables
 .env
