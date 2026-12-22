@@ -20,9 +20,27 @@ Les instructions ci-dessous concernent la branche `tp4`.
 
 ## Installation
 
+### Récupérer les deux branches
+
+Un seul clonage suffit : il télécharge tout le dépôt, y compris les branches `main` et `tp4`.
+
 ```bash
-git clone -b tp4 https://github.com/Yassine-Lajmi/CinemaApp_Dotnet.git
+git clone https://github.com/Yassine-Lajmi/CinemaApp_Dotnet.git
 cd CinemaApp_Dotnet
+
+# Créer la branche locale tp4, liée à origin/tp4
+git switch tp4
+
+# Revenir à main
+git switch main
+```
+
+### Restaurer les dépendances
+
+Placez-vous sur `tp4`, puis restaurez les paquets :
+
+```bash
+git switch tp4
 dotnet restore
 ```
 
@@ -81,4 +99,4 @@ dotnet dev-certs https --trust
 dotnet run --launch-profile https
 ```
 
-Ouvrez https://localhost:7224. Au premier démarrage, les rôles `Admin` et `Customer` et le compte administrateur sont créés automatiquement.
+Ouvrez https://localhost:xxxx. Au premier démarrage, les rôles `Admin` et `Customer` et le compte administrateur sont créés automatiquement.
