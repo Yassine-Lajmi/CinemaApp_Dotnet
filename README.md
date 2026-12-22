@@ -83,7 +83,7 @@ Pour vérifier les secrets enregistrés : `dotnet user-secrets list`.
 ## Création des bases de données
 
 ```bash
-dotnet tool install --global dotnet-ef --version "10.*"
+dotnet tool install --global dotnet-ef --version "10.0.16"
 
 dotnet ef database update --context ApplicationDbContext
 dotnet ef database update --context RentalDbContext
